@@ -1,11 +1,15 @@
 import axios from 'axios';
 
-const api = axios.create({
-  baseURL: 'http://172.23.192.1:3000/api/produtos',
-  timeout: 15000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+const confirmar = async () => {
+  try {
+    await axios.post(
+      'http://10.0.2.2:3000/api/produtos',
+      dados
+    );
 
-export default api;
+    Alert.alert('Sucesso');
+  } catch (error) {
+    console.log(error.response?.data);
+    Alert.alert('Erro', error.message);
+  }
+};

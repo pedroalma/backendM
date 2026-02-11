@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   TextInput,
   View,
@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import { useNavigation } from "@react-navigation/native";
-import api from "../../services/api"; // ajuste o caminho se necessário
+import api from "../../services/api";
 
 const getTodayDate = () => {
   const today = new Date();
@@ -36,7 +36,7 @@ function Cadastro() {
     if (digits.length > 2) {
       digits = digits.slice(0, 2) + "/" + digits.slice(2);
     }
-    setValidade(digits.slice(0, 7)); // MM/AAAA
+    setValidade(digits.slice(0, 7));
   };
 
   const handleConfirm = async () => {
@@ -61,12 +61,11 @@ function Cadastro() {
     };
 
     try {
-      const response = await api.post("/api/produtos", payload);
+      const response = await api.post("/produtos", payload);
 
-      if (response.status === 201) {
+      if (response.status === 201 || response.status === 200) {
         Alert.alert("Sucesso", "Produto cadastrado com sucesso!");
 
-        // Limpa campos
         setNomeProduto(null);
         setUnidade("kg");
         setQuantidadePorUnidade("");
@@ -75,15 +74,16 @@ function Cadastro() {
         setDescricao("");
         setDataReceb(getTodayDate());
 
-        // Navega para Relatórios (vai recarregar a lista lá)
         navigation.navigate("Relatórios");
       }
     } catch (error) {
-      console.log("Erro completo:", error);
+      console.log("Erro completo:", error.response?.data || error.message);
+
       const msg =
-        error.response?.data?.erro ||
+        error.response?.data?.message ||
         error.message ||
         "Erro ao conectar com o servidor";
+
       Alert.alert("Erro", msg);
     }
   };
@@ -92,14 +92,10 @@ function Cadastro() {
     <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
       <View style={styles.container}>
         <View style={styles.centralizaitem}>
-          {/* Produto */}
           <View style={styles.Pickerborder}>
             <Picker
               selectedValue={nomeProduto}
               onValueChange={setNomeProduto}
-              mode="dropdown"
-              dropdownIconColor="#000"
-              style={styles.Picker}
             >
               <Picker.Item label="Nome do Produto" value={null} />
               <Picker.Item label="Arroz" value="Arroz" />
@@ -107,27 +103,24 @@ function Cadastro() {
               <Picker.Item label="Macarrão" value="Macarrão" />
               <Picker.Item label="Açúcar" value="Açúcar" />
               <Picker.Item label="Café" value="Café" />
-              {/* Adicione mais produtos conforme necessário */}
             </Picker>
           </View>
 
-          {/* Quantidade + Unidade */}
           <View style={styles.rowInputs}>
             <TextInput
-              placeholder="Quantidade (ex: 5, 500, 1.5)"
+              placeholder="Quantidade"
               style={styles.input}
               keyboardType="numeric"
               value={quantidadePorUnidade}
-              onChangeText={(t) => setQuantidadePorUnidade(t.replace(/[^0-9.]/g, ""))}
+              onChangeText={(t) =>
+                setQuantidadePorUnidade(t.replace(/[^0-9.]/g, ""))
+              }
             />
 
             <View style={styles.inputPicker}>
               <Picker
                 selectedValue={unidade}
                 onValueChange={setUnidade}
-                mode="dropdown"
-                dropdownIconColor="#000"
-                style={styles.pickerUnidade}
               >
                 <Picker.Item label="g" value="g" />
                 <Picker.Item label="kg" value="kg" />
@@ -141,11 +134,12 @@ function Cadastro() {
               style={styles.input}
               keyboardType="numeric"
               value={quantidadeDePacotes}
-              onChangeText={(t) => setQuantidadeDePacotes(t.replace(/\D/g, ""))}
+              onChangeText={(t) =>
+                setQuantidadeDePacotes(t.replace(/\D/g, ""))
+              }
             />
           </View>
 
-          {/* Validade (MM/AAAA) */}
           <TextInput
             placeholder="Validade (MM/AAAA)"
             style={styles.inputFull}
@@ -155,7 +149,6 @@ function Cadastro() {
             onChangeText={handleChangeValidade}
           />
 
-          {/* Descrição */}
           <TextInput
             placeholder="Descrição (opcional)"
             style={styles.descricao}
@@ -165,15 +158,12 @@ function Cadastro() {
             onChangeText={setDescricao}
           />
 
-          {/* Data de Recebimento (fixa) */}
           <TextInput
-            placeholder="Data de Recebimento"
             style={styles.dtreceb}
             value={dataReceb}
             editable={false}
           />
 
-          {/* Botão Confirmar */}
           <TouchableOpacity style={styles.btnconfirm} onPress={handleConfirm}>
             <Text style={styles.txtbtnconfirm}>Confirmar</Text>
           </TouchableOpacity>
@@ -183,7 +173,6 @@ function Cadastro() {
   );
 }
 
-// Estilos atualizados (ajustados para melhor layout)
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16, backgroundColor: "#f9f9f9" },
   centralizaitem: { alignItems: "center", gap: 16 },
@@ -194,7 +183,6 @@ const styles = StyleSheet.create({
     width: "90%",
     overflow: "hidden",
   },
-  Picker: { height: 50, width: "100%" },
   rowInputs: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -228,7 +216,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     width: "30%",
   },
-  pickerUnidade: { height: 50, width: "100%" },
   descricao: {
     borderWidth: 2,
     borderColor: "#215727",
