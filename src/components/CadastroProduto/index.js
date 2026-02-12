@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   TextInput,
   View,
@@ -6,11 +6,14 @@ import {
   TouchableOpacity,
   Text,
   ScrollView,
-  Alert,
 } from "react-native";
 import { Picker } from "@react-native-picker/picker";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
-import api from "../../services/api";
+import Relatorios from "../Relatorios";
+import { Icon } from "react-native-paper";
+
+const Tab = createBottomTabNavigator();
 
 const getTodayDate = () => {
   const today = new Date();
@@ -27,9 +30,13 @@ function Cadastro() {
   const [quantidadeDePacotes, setQuantidadeDePacotes] = useState("1");
   const [validade, setValidade] = useState("");
   const [descricao, setDescricao] = useState("");
-  const [dataReceb, setDataReceb] = useState(getTodayDate());
+  const [dataReceb, setDataReceb] = useState("");
 
   const navigation = useNavigation();
+
+  useEffect(() => {
+    setDataReceb(getTodayDate());
+  }, []);
 
   const handleChangeValidade = (text) => {
     let digits = text.replace(/\D/g, "");
@@ -39,63 +46,50 @@ function Cadastro() {
     setValidade(digits.slice(0, 7));
   };
 
-  const handleConfirm = async () => {
+  const handleConfirm = () => {
     if (
       !nomeProduto ||
       !quantidadePorUnidade ||
-      !validade ||
-      !quantidadeDePacotes
+      !quantidadeDePacotes ||
+      !validade
     ) {
-      Alert.alert("Atenção", "Preencha todos os campos obrigatórios!");
+      alert("⚠️ Preencha todos os campos obrigatórios!");
       return;
     }
 
-    const payload = {
+    const novoItem = {
       nomeProduto,
       unidade,
-      quantidadePorUnidade: Number(quantidadePorUnidade),
-      quantidadeDePacotes: Number(quantidadeDePacotes),
+      quantidadePorUnidade,
+      quantidadeDePacotes,
       validade,
-      dataRecebimento: dataReceb,
-      descricao: descricao.trim() || "Sem descrição",
+      descricao,
+      dataReceb,
     };
 
-    try {
-      const response = await api.post("/produtos", payload);
+    navigation.navigate("Relatórios", { novoItem });
 
-      if (response.status === 201 || response.status === 200) {
-        Alert.alert("Sucesso", "Produto cadastrado com sucesso!");
-
-        setNomeProduto(null);
-        setUnidade("kg");
-        setQuantidadePorUnidade("");
-        setQuantidadeDePacotes("1");
-        setValidade("");
-        setDescricao("");
-        setDataReceb(getTodayDate());
-
-        navigation.navigate("Relatórios");
-      }
-    } catch (error) {
-      console.log("Erro completo:", error.response?.data || error.message);
-
-      const msg =
-        error.response?.data?.message ||
-        error.message ||
-        "Erro ao conectar com o servidor";
-
-      Alert.alert("Erro", msg);
-    }
+    // Reset
+    setNomeProduto(null);
+    setUnidade("kg");
+    setQuantidadePorUnidade("");
+    setQuantidadeDePacotes("1");
+    setValidade("");
+    setDescricao("");
+    setDataReceb(getTodayDate());
   };
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView>
       <View style={styles.container}>
         <View style={styles.centralizaitem}>
+          
+          {/* Nome do Produto */}
           <View style={styles.Pickerborder}>
             <Picker
               selectedValue={nomeProduto}
               onValueChange={setNomeProduto}
+              mode="dropdown"
             >
               <Picker.Item label="Nome do Produto" value={null} />
               <Picker.Item label="Arroz" value="Arroz" />
@@ -106,9 +100,10 @@ function Cadastro() {
             </Picker>
           </View>
 
+          {/* Quantidade + Unidade + Pacotes */}
           <View style={styles.rowInputs}>
             <TextInput
-              placeholder="Quantidade"
+              placeholder="Peso"
               style={styles.input}
               keyboardType="numeric"
               value={quantidadePorUnidade}
@@ -140,6 +135,7 @@ function Cadastro() {
             />
           </View>
 
+          {/* Validade */}
           <TextInput
             placeholder="Validade (MM/AAAA)"
             style={styles.inputFull}
@@ -149,102 +145,137 @@ function Cadastro() {
             onChangeText={handleChangeValidade}
           />
 
+          {/* Descrição */}
           <TextInput
-            placeholder="Descrição (opcional)"
+            placeholder="Descrição"
             style={styles.descricao}
             multiline
-            numberOfLines={4}
             value={descricao}
             onChangeText={setDescricao}
           />
 
+          {/* Data Recebimento */}
           <TextInput
             style={styles.dtreceb}
             value={dataReceb}
             editable={false}
           />
 
-          <TouchableOpacity style={styles.btnconfirm} onPress={handleConfirm}>
+          <TouchableOpacity
+            style={styles.btnconfirm}
+            onPress={handleConfirm}
+          >
             <Text style={styles.txtbtnconfirm}>Confirmar</Text>
           </TouchableOpacity>
+
         </View>
       </View>
     </ScrollView>
   );
 }
 
+export default function AppTabs() {
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: "#fff",
+          height: 80,
+          paddingTop: 10,
+        },
+      }}
+    >
+      <Tab.Screen
+        name="Cadastro"
+        component={Cadastro}
+        options={{
+          tabBarIcon: () => (
+            <Icon source="hospital-box" size={30} color="#215727" />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Relatórios"
+        component={Relatorios}
+        options={{
+          tabBarIcon: () => (
+            <Icon source="text-box" size={30} color="#215727" />
+          ),
+        }}
+      />
+    </Tab.Navigator>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: "#f9f9f9" },
-  centralizaitem: { alignItems: "center", gap: 16 },
+  container: {
+    flex: 1,
+    top: 55,
+  },
+  centralizaitem: {
+    alignItems: "center",
+    padding: 15,
+    gap: 15,
+  },
   Pickerborder: {
     borderWidth: 2,
     borderColor: "#215727",
     borderRadius: 8,
-    width: "90%",
+    width: 340,
     overflow: "hidden",
   },
   rowInputs: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    width: "90%",
-    gap: 12,
+    gap: 20,
+    paddingLeft:40
   },
   input: {
     borderWidth: 2,
     borderColor: "#215727",
+    width: 150,
     borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-    width: "45%",
-    backgroundColor: "#fff",
+    padding: 8,
   },
   inputFull: {
     borderWidth: 2,
     borderColor: "#215727",
+    width: 340,
     borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-    width: "90%",
-    backgroundColor: "#fff",
+    padding: 8,
   },
   inputPicker: {
     borderWidth: 2,
     borderColor: "#215727",
+    width: 100,
     borderRadius: 8,
     overflow: "hidden",
-    backgroundColor: "#fff",
-    width: "30%",
   },
   descricao: {
     borderWidth: 2,
     borderColor: "#215727",
+    width: 340,
+    height: 120,
     borderRadius: 8,
     padding: 10,
-    fontSize: 16,
-    height: 120,
     textAlignVertical: "top",
-    width: "90%",
-    backgroundColor: "#fff",
   },
   dtreceb: {
     borderWidth: 2,
     borderColor: "#215727",
+    width: 340,
+    height: 50,
     borderRadius: 8,
     padding: 10,
-    fontSize: 16,
-    width: "90%",
-    backgroundColor: "#f0f0f0",
-    color: "#555",
   },
   btnconfirm: {
-    width: "90%",
-    height: 52,
+    width: 340,
+    height: 50,
     backgroundColor: "#215727",
-    borderRadius: 10,
-    justifyContent: "center",
     alignItems: "center",
-    marginTop: 20,
+    justifyContent: "center",
+    borderRadius: 10,
   },
   txtbtnconfirm: {
     color: "#fff",
@@ -252,5 +283,3 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 });
-
-export default Cadastro;
