@@ -6,8 +6,15 @@ import {
   TouchableOpacity,
   Text,
   ScrollView,
+  Alert,          // ← opcional, mas recomendado no lugar de alert()
 } from "react-native";
 import { Picker } from "@react-native-picker/picker";
+// ... outros imports que você já tem
+
+// ← ADICIONE ESTA LINHA AQUI (logo após os imports do React Native)
+import axios from 'axios';
+
+// ... resto do seu código
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import Relatorios from "../Relatorios";
@@ -46,30 +53,45 @@ function Cadastro() {
     setValidade(digits.slice(0, 7));
   };
 
-  const handleConfirm = () => {
-    if (
-      !nomeProduto ||
-      !quantidadePorUnidade ||
-      !quantidadeDePacotes ||
-      !validade
-    ) {
-      alert("⚠️ Preencha todos os campos obrigatórios!");
-      return;
-    }
+  const handleConfirm = async () => {
+  if (
+    !nomeProduto ||
+    !quantidadePorUnidade ||
+    !quantidadeDePacotes ||
+    !validade
+  ) {
+    Alert.alert("Atenção", "Preencha todos os campos obrigatórios!");
+    return;
+  }
 
-    const novoItem = {
-      nomeProduto,
-      unidade,
-      quantidadePorUnidade,
-      quantidadeDePacotes,
-      validade,
-      descricao,
-      dataReceb,
-    };
+  const novoItem = {
+    nomeProduto,
+    unidade,
+    quantidadePorUnidade: Number(quantidadePorUnidade),
+    quantidadeDePacotes: Number(quantidadeDePacotes),
+    validade,
+    descricao,
+    dataRecebimento: dataReceb,   // ajuste o nome para bater com o backend
+  };
 
+  try {
+    // Use o IP da sua máquina (não localhost) quando testar no celular real
+    // Exemplo: http://192.168.1.100:3000   ← troque pelo seu IP
+    const response = await axios.post(
+      'http://192.168.0.105:3000/api/produtos',   // ← MUDE PARA SEU IP
+      novoItem,
+      {
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
+
+    console.log("Sucesso:", response.data);
+    Alert.alert("Sucesso", "Produto cadastrado com sucesso!");
+
+    // Navega para Relatórios (opcional)
     navigation.navigate("Relatórios", { novoItem });
 
-    // Reset
+    // Reset campos
     setNomeProduto(null);
     setUnidade("kg");
     setQuantidadePorUnidade("");
@@ -77,7 +99,18 @@ function Cadastro() {
     setValidade("");
     setDescricao("");
     setDataReceb(getTodayDate());
-  };
+
+  } catch (error) {
+    console.error("Erro ao cadastrar produto:", error.message);
+    if (error.response) {
+      console.log("Resposta do servidor:", error.response.data);
+    }
+    Alert.alert(
+      "Erro",
+      "Não foi possível cadastrar. Verifique a conexão com o backend."
+    );
+  }
+};
 
   return (
     <ScrollView>
