@@ -3,7 +3,7 @@ import axios from 'axios';
 const confirmar = async () => {
   try {
     await axios.post(
-      'http://10.0.2.2:3000/api/produtos',
+      'http://172.21.32.1/api/produtos',
       dados
     );
 
